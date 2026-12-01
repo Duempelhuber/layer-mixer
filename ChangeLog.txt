@@ -1,6 +1,14 @@
 Layer Mixer – Change Log
 ========================
 
+v0.47 (2026-12-01)
+------------------
+Added
+- Figure: a new preview shape, an armoured figure with domed shoulder
+  pads. Each plate is lighter on top and darker below, gaps and the
+  space under the pads stay in shadow; with Show primer the primer
+  shows there
+
 v0.46 (2026-11-26)
 ------------------
 Added

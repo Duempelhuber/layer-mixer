@@ -51,7 +51,7 @@ The Windows app and the browser keep their schemes and paints apart. To move the
 Plan a whole model as a scheme: one part per area (armour, cloak, metal …), each with up to eight layers from primer to edge highlight, and see every part on a shaded form.
 
 - **Mixer:** choose a brand and range on the left, select a layer and click a paint. Each layer has a role (Base, Shade, Highlight …). Add, remove and drag layers.
-- Drag on the preview to move the light. The buttons next to it change the form, blending and light strength, or enlarge the view.
+- Drag on the preview to move the light. The buttons next to it change the form (sphere, cylinder, cone, block, cloth or an armoured figure), blending and light strength, or enlarge the view.
 - Star a brand to keep it at the top.
 - **Mix** up to three paints in one layer, e.g. 1:1 or 2:1:1: the button with two circles in the layer row, or M.
 - **Find a paint** at the top (or press /) searches all brands. **≈** next to a layer shows similar paints from other ranges, also from your own paints only.

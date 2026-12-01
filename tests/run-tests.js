@@ -104,7 +104,7 @@ const OUT = fs.readFileSync(path.join(DIST, BUILT[0]), 'utf8');
       for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 128) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       return { h: y1 - y0 + 1, top: y0, bottom: c.height - 1 - y1, left: x0, right: c.width - 1 - x1 }; });
     const hs = [];
-    for (const [k, name] of [['cylinder', 'Cylinder'], ['cone', 'Cone'], ['roundcube', 'Block'], ['cloth', 'Cloth'], ['sphere', 'Sphere']]) {
+    for (const [k, name] of [['cylinder', 'Cylinder'], ['cone', 'Cone'], ['roundcube', 'Block'], ['cloth', 'Cloth'], ['figure', 'Figure'], ['sphere', 'Sphere']]) {
       await p.click(`[data-shape=${k}]`);
       assert.equal(await p.getAttribute(`[data-shape=${k}]`, 'aria-pressed'), 'true');
       assert.equal(await p.locator('.shapes [aria-pressed=true]').count(), 1);

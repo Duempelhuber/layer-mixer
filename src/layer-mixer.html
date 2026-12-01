@@ -156,7 +156,7 @@ canvas#sphere.dragging{cursor:grabbing}
 
 .seg .btn:last-child{border-left:0}
 .btn-row{display:flex;gap:6px}.btn-row .btn{flex:1}
-.seg.shapes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.seg.shapes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
 .seg.shapes .btn,.seg.shapes .btn:first-child,.seg.shapes .btn:last-child{border-radius:var(--r-md);border-left:1px solid var(--line-strong);min-width:0;display:flex;justify-content:center;align-items:center}
 .seg.shapes .btn[aria-pressed="true"]{border-color:var(--accent)}
 .seg .btn+.btn{border-left:0}
@@ -1464,6 +1464,7 @@ body.inv .lay .mix{visibility:hidden}
             <button class="btn" type="button" data-shape="cone" aria-pressed="false" aria-label="Cone" title="Cone"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 3.8 15.3M10 2.5l6.2 12.8"/><ellipse cx="10" cy="15.3" rx="6.2" ry="2.2"/></svg></button>
             <button class="btn" type="button" data-shape="roundcube" aria-pressed="false" aria-label="Block" title="Block"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.6 2.9q1.4-.7 2.8 0l4.5 2.3q1.1.6 1.1 1.8v6q0 1.2-1.1 1.8l-4.5 2.3q-1.4.7-2.8 0l-4.5-2.3Q3 14.2 3 13V7q0-1.2 1.1-1.8z"/><path d="M4 6.6q.4.3 1 .5l4.2 2.1q.8.4 1.6 0L15 7.1q.6-.2 1-.5M10 9.6v7.6"/></svg></button>
             <button class="btn" type="button" data-shape="cloth" aria-pressed="false" aria-label="Cloth" title="Cloth"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.2h14"/><path d="M4.5 3.5q-.8 6.5 0 12.5M15.5 3.5q.8 6.5 0 12.5M4.5 16q1.4 1.3 2.8 0t2.8 0 2.8 0 2.6 0M8 3.6q-1 6 .2 12.2M12 3.6q1 6-.2 12.2"/></svg></button>
+            <button class="btn" type="button" data-shape="figure" aria-pressed="false" aria-label="Figure" title="Figure"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="8" y="1.8" width="4" height="3.6" rx="1.3"/><path d="M3 8.2q0-2.4 3.4-2.4h7.2q3.4 0 3.4 2.4"/><rect x="7" y="6.6" width="6" height="5" rx="1"/><path d="M4.2 9.6v4.2M15.8 9.6v4.2M8.3 12.4v5.8M11.7 12.4v5.8"/></svg></button>
           </div>
           <div class="seg" role="group" aria-label="Blending">
             <button class="btn" id="mode-smooth" type="button" aria-pressed="true">Smooth</button>
@@ -2060,6 +2061,52 @@ const SHAPES={
   /* shapes below are distance fields, found by ray marching */
   roundcube:{yaw:YAW,b:.52,r:.19,br:1.12,sdf(x,y,z){const b=this.b,qx=Math.abs(x)-b,qy=Math.abs(y)-b,qz=Math.abs(z)-b;
     return Math.hypot(Math.max(qx,0),Math.max(qy,0),Math.max(qz,0))+Math.min(Math.max(qx,qy,qz),0)-this.r;},hit:sdfHit},
+  /* an armoured figure: rounded cylinders for limbs and body, big domed shoulder pads, a backpack behind.
+     Each plate gets its own top light and dark underside, gaps and the space under the pads stay in shadow (ao) */
+  figure:{yaw:.3,tilt:.22,br:1.12,off:.038,ao:true,ownRank:true,
+    /* t: c = rounded cylinder (radius, half height, edge), b = rounded box (half sizes, edge), e = ellipsoid (radii),
+       d = dome (ellipsoid cut flat below); m: mirrored in x */
+    parts:[ /* proportions of a heroic-scale power-armoured figure: helmet about a quarter of the height and
+              sunk between the pads, pads together about 60 % as wide as the figure is tall, legs half the height */
+      {t:"b",p:[0,.7,.03],h:[.1,.125,.11],e:.07},            /* helmet */
+      {t:"b",p:[0,.64,.13],h:[.055,.05,.04],e:.025},         /* face grille */
+      {t:"c",p:[0,.565,0],r:.16,h:.045,e:.03},               /* collar */
+      {t:"b",p:[0,.47,-.26],h:[.2,.19,.1],e:.07},            /* backpack */
+      {t:"c",p:[.11,.7,-.27],r:.065,h:.07,e:.03,m:1},        /* backpack vents behind the head */
+      {t:"b",p:[0,.41,.02],h:[.235,.19,.18],e:.12},          /* chest */
+      {t:"d",p:[.33,.47,-.01],r:[.22,.21,.21],cut:.43,m:1},  /* shoulder pad: a big dome */
+      {t:"c",p:[.33,.44,-.01],r:.225,h:.022,e:.015,m:1},     /* pad rim */
+      {t:"c",p:[0,.21,0],r:.15,h:.055,e:.035},               /* abdomen, upper plate */
+      {t:"c",p:[0,.12,0],r:.14,h:.04,e:.03},                 /* abdomen, lower plate */
+      {t:"c",p:[0,.045,0],r:.2,h:.035,e:.02},                /* belt */
+      {t:"b",p:[0,-.04,.07],h:[.05,.06,.05],e:.03},          /* codpiece */
+      {t:"b",p:[.17,-.06,.02],h:[.07,.075,.12],e:.03,m:1},   /* hip plate */
+      {t:"c",p:[.37,.3,0],r:.1,h:.09,e:.055,m:1},           /* upper arm */
+      {t:"c",p:[.38,.07,.03],r:.115,h:.12,e:.065,m:1},       /* forearm */
+      {t:"e",p:[.38,-.12,.05],r:[.09,.085,.095],m:1},        /* fist */
+      {t:"c",p:[.12,-.19,0],r:.1,h:.14,e:.06,m:1},           /* thigh */
+      {t:"e",p:[.13,-.38,.08],r:[.09,.08,.08],m:1},          /* knee pad */
+      {t:"c",p:[.14,-.58,.01],r:.105,h:.16,e:.06,m:1},       /* shin */
+      {t:"b",p:[.15,-.81,.05],h:[.11,.065,.16],e:.05,m:1} ], /* boot */
+    one(q,x,y,z){ const X=(q.m?Math.abs(x):x)-q.p[0], Y=y-q.p[1], Z=z-q.p[2];
+      if(q.t==="c"){ const dx=Math.hypot(X,Z)-q.r+q.e, dy=Math.abs(Y)-q.h+q.e; return Math.min(Math.max(dx,dy),0)+Math.hypot(Math.max(dx,0),Math.max(dy,0))-q.e; }
+      if(q.t==="b"){ const qx=Math.abs(X)-q.h[0]+q.e, qy=Math.abs(Y)-q.h[1]+q.e, qz=Math.abs(Z)-q.h[2]+q.e;
+        return Math.hypot(Math.max(qx,0),Math.max(qy,0),Math.max(qz,0))+Math.min(Math.max(qx,qy,qz),0)-q.e; }
+      const k=Math.hypot(X/q.r[0],Y/q.r[1],Z/q.r[2]), e=(k-1)*Math.min(q.r[0],q.r[1],q.r[2]);
+      return q.t==="d"?Math.max(e,q.cut-y,(q.cin||-9)-Math.abs(x)):e; },
+    /* vertical extent of each part, for the plate's own top-to-bottom shading */
+    span(q){ return q.t==="d"?[q.cut,q.p[1]+q.r[1]]:q.t==="c"?[q.p[1]-q.h,q.p[1]+q.h]:q.t==="b"?[q.p[1]-q.h[1],q.p[1]+q.h[1]]:[q.p[1]-q.r[1],q.p[1]+q.r[1]]; },
+    bound(q){ return q.t==="c"?Math.hypot(q.r,q.h):q.t==="b"?Math.hypot(...q.h):Math.max(...q.r); },
+    sdf(x,y,z){ let d=1e9;
+      for(const q of this.parts){ const X=(q.m?Math.abs(x):x)-q.p[0], Y=y-q.p[1], Z=z-q.p[2];
+        if(Math.hypot(X,Y,Z)-(q.b||(q.b=this.bound(q)))>=d) continue;   /* can't be closer than what we have */
+        const e=this.one(q,x,y,z); if(e<d) d=e; }
+      return d; },
+    /* -1 at the bottom of the plate a point sits on, +1 at its top: each plate light above, dark below */
+    plateY(x,y,z){ let best=1e9, u=0;
+      for(const q of this.parts){ const e=this.one(q,x,y,z); if(e<best){ best=e; const [lo,hi]=this.span(q); u=(2*y-lo-hi)/(hi-lo); } }
+      return Math.max(-1,Math.min(1,u)); },
+    hit:sdfHit},
   cloth:{yaw:0,tilt:.14,off:-.03,
     f(x,y){ return .2*Math.sin(x*(9-3*(.9-y)/1.8)+1.1*Math.sin(1.6*y))*(.3+.7*(.86-y)/1.72); },   /* folds open towards the hem */
     grad(x,y){ const k=9-3*(.9-y)/1.8, u=x*k+1.1*Math.sin(1.6*y), w=.3+.7*(.86-y)/1.72, cu=Math.cos(u);
@@ -2097,7 +2144,39 @@ function sphereRank(Lv){
   const cdf=new Float32Array(B+1); let acc=0; for(let i=0;i<=B;i++){ acc+=hist[i]; cdf[i]=acc/tot; }
   return v=>{ const f=Math.max(0,Math.min(B,(v+1)/2*B)), i=Math.min(B-1,Math.floor(f)); return cdf[i]+(cdf[i+1]-cdf[i])*(f-i); };
 }
-const PASS=new Map();   /* pass 1 depends only on shape, light and size, not on the paints: a paint click reuses it */
+/* the figure has its own spread of light values (many flat plates); its bands follow that spread, so every
+   layer gets its share of the figure instead of the sphere's */
+function rankOf(T){
+  const B=1024, hist=new Float32Array(B+1); let tot=0;
+  for(let i=0;i<T.length;i++){ const v=T[i]; if(v!==v) continue; hist[Math.min(B,Math.max(0,Math.floor((v+1)/2*B)))]++; tot++; }
+  const cdf=new Float32Array(B+1); let acc=0; for(let i=0;i<=B;i++){ acc+=hist[i]; cdf[i]=acc/(tot||1); }
+  return v=>{ const f=Math.max(0,Math.min(B,(v+1)/2*B)), i=Math.min(B-1,Math.floor(f)); return cdf[i]+(cdf[i+1]-cdf[i])*(f-i); };
+}
+const PASS=new Map();
+const GEO=new Map(), GEO_PENDING=new Set();   /* figure: per pixel hit normal, shadowing (ao) and place on the plate, independent of the light */
+function shapeGeo(S,W,H,cx,cy,R,off,dO,coarse){
+  const N=new Float32Array(W*H*12), A=new Float32Array(W*H*4).fill(NaN), U=new Float32Array(W*H*4), cnt=new Uint8Array(W*H).fill(1), F=new Float32Array(W*H).fill(1);
+  const at=(px,py,j)=>{ A[j]=NaN; const vx=(px-cx)/R-(S.offx||0),vy=-(py-cy)/R-off; if(vx*vx+vy*vy>2.2) return false;
+    const oo=unrot([vx,vy,4],S.yaw,S.tilt), h=S.hit(oo,dO); if(!h) return false; const n=h[1];
+    const x=oo[0]+h[0]*dO[0], y=oo[1]+h[0]*dO[1], z=oo[2]+h[0]*dO[2]; let occ=0;
+    for(let i=1;i<=5;i++){ const s=.035*i; occ+=(s-S.sdf(x+n[0]*s,y+n[1]*s,z+n[2]*s))/(1<<i); }
+    N[j*3]=n[0]; N[j*3+1]=n[1]; N[j*3+2]=n[2]; A[j]=Math.max(0,Math.min(1,1-occ*4.5)); U[j]=S.plateY?S.plateY(x,y,z):0;
+    return -(n[0]*dO[0]+n[1]*dO[1]+n[2]*dO[2]); };
+  if(coarse){ /* quick first look: one sample per 3×3 block */
+    for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=3){ const i0=y*W+x, f=at(x+1.5,y+1.5,i0*4);
+      for(let j=0;j<3&&y+j<H;j++)for(let k=0;k<3&&x+k<W;k++){ const i=(y+j)*W+x+k; if(i===i0) continue;
+        A[i*4]=A[i0*4]; U[i*4]=U[i0*4]; N[i*12]=N[i0*12]; N[i*12+1]=N[i0*12+1]; N[i*12+2]=N[i0*12+2]; if(f!==false) F[i]=f; }
+      if(f!==false) F[i0]=f; }
+    return {N,A,U,cnt,F,coarse:true}; }
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){ const i=y*W+x, f=at(x+.5,y+.5,i*4); if(f!==false) F[i]=f; }
+  /* pixels on an outline, a plate edge or a crease get 4 samples */
+  const hitAt=i=>A[i*4]===A[i*4], near=(i,k)=>{ if(hitAt(i)!==hitAt(k)) return false; if(!hitAt(i)) return true;
+    const a=i*12,b=k*12; return N[a]*N[b]+N[a+1]*N[b+1]+N[a+2]*N[b+2]>.93&&Math.abs(U[i*4]-U[k*4])<.35&&Math.abs(A[i*4]-A[k*4])<.2; };
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){ const i=y*W+x;
+    if((x>0&&!near(i,i-1))||(x<W-1&&!near(i,i+1))||(y>0&&!near(i,i-W))||(y<H-1&&!near(i,i+W))){ cnt[i]=4;
+      at(x+.25,y+.25,i*4); at(x+.75,y+.25,i*4+1); at(x+.25,y+.75,i*4+2); at(x+.75,y+.75,i*4+3); } }
+  return {N,A,U,cnt,F};
+}   /* pass 1 depends only on shape, light and size, not on the paints: a paint click reuses it */
 /* o: {canvas, layers, shape, light} for the small previews on the part cards; without it the main preview */
 function drawSphere(o={}){
   const C=o.canvas||cv, ctx=C.getContext("2d"), sh=o.shape||shape, LT=o.light||light;
@@ -2114,13 +2193,34 @@ function drawSphere(o={}){
   const Lo=unrot(Lv,S.yaw,S.tilt), dO=unrot([0,0,-1],S.yaw,S.tilt);
   const img=ctx.createImageData(W,H),d=img.data, off=S.off||0;
   const sample=(px,py)=>{ const vx=(px-cx)/R-(S.offx||0),vy=-(py-cy)/R-off; if(vx*vx+vy*vy>2.2) return NaN;
-    const h=S.hit(unrot([vx,vy,4],S.yaw,S.tilt),dO); if(!h) return NaN; const nn=h[1]; lastF=-(nn[0]*dO[0]+nn[1]*dO[1]+nn[2]*dO[2]); return nn[0]*Lo[0]+nn[1]*Lo[1]+nn[2]*Lo[2]; };
+    const oo=unrot([vx,vy,4],S.yaw,S.tilt), h=S.hit(oo,dO); if(!h) return NaN; const nn=h[1]; lastF=-(nn[0]*dO[0]+nn[1]*dO[1]+nn[2]*dO[2]);
+    let v=nn[0]*Lo[0]+nn[1]*Lo[1]+nn[2]*Lo[2];
+    if(S.ao){ /* ambient occlusion: recesses and undersides sink towards the darkest band */
+      const px=oo[0]+h[0]*dO[0], py=oo[1]+h[0]*dO[1], pz=oo[2]+h[0]*dO[2]; let occ=0;
+      for(let i=1;i<=5;i++){ const s=.035*i; occ+=(s-S.sdf(px+nn[0]*s,py+nn[1]*s,pz+nn[2]*s))/(1<<i); }
+      if(S.plateY) v=.45*v+.5*S.plateY(px,py,pz);   /* the plate's own top-to-bottom matters more than its facing */
+      const ao=Math.max(0,Math.min(1,1-occ*7)); v=Math.max(-1,Math.min(1,v)); v=(v+1)*ao-1; }
+    return v; };
   let lastF=1;   /* how directly the surface faces the viewer: 1 head-on, 0 at the outline (colourshift paints) */
   /* pass 1: light value per pixel. One sample in the middle; pixels on an outline or face edge get 4 samples.
      While dragging: one sample per 2×2 block, so the light follows the pointer smoothly. */
   const lowRes=(dragging||quick)&&C===cv, key=[sh,W,H,lowRes,LT.join()].join("|");
   let T,cnt,F;
-  if(PASS.has(key)) ({T,cnt,F}=PASS.get(key));
+  if(S.ao){ /* figure: the shape is worked out once per size (hit, normal, shadowing); a new light only
+     re-weighs those stored values, so dragging the light stays smooth */
+    const gk=[sh,W,H].join("|"); let G=GEO.get(gk);
+    if(!G){ /* the full shape takes a moment: show a coarse one now, the full one right after */
+      G=GEO.get(gk+"|c"); if(!G){ G=shapeGeo(S,W,H,cx,cy,R,off,dO,true); GEO.set(gk+"|c",G); }
+      if(!GEO_PENDING.has(gk)){ GEO_PENDING.add(gk); setTimeout(()=>{ GEO.set(gk,shapeGeo(S,W,H,cx,cy,R,off,dO)); GEO.delete(gk+"|c");
+          while(GEO.size>3) GEO.delete(GEO.keys().next().value); GEO_PENDING.delete(gk); drawSphere(o); },30); } }
+    const pk=gk+(G.coarse?"|c|":"|")+LT.join();
+    if(PASS.has(pk)) ({T,cnt,F}=PASS.get(pk));
+    else { cnt=G.cnt; F=G.F; T=new Float32Array(W*H*4).fill(NaN); const N=G.N,A=G.A,U=G.U;
+      for(let i=0;i<W*H;i++) for(let k=0;k<cnt[i];k++){ const j=i*4+k, a=A[j]; if(a!==a) continue;
+        let v=(N[j*3]*Lo[0]+N[j*3+1]*Lo[1]+N[j*3+2]*Lo[2])+.2*U[j];   /* the light first, a little of the plate's own top-to-bottom */ v=Math.max(-1,Math.min(1,v)); T[j]=(v+1)*a-1; }
+      PASS.set(pk,{T,cnt,F}); if(PASS.size>6) PASS.delete(PASS.keys().next().value); }
+  }
+  else if(PASS.has(key)) ({T,cnt,F}=PASS.get(key));
   else { T=new Float32Array(W*H*4).fill(NaN); cnt=new Uint8Array(W*H).fill(1); F=new Float32Array(W*H).fill(1);
   if(lowRes){
     for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=3){ const v=sample(x+1.5,y+1.5), f=lastF;
@@ -2138,7 +2238,7 @@ function drawSphere(o={}){
   /* each layer covers a set share of a reference sphere under the same light; every shape uses that same
      brightness → layer mapping, so flat faces (cube) get a stable colour that follows the light */
   let rank=null;
-  if(ws&&cols.length===ws.length) rank=sphereRank(Lv);
+  if(ws&&cols.length===ws.length){ if(S.ownRank){ const r0=rankOf(T); rank=v=>Math.pow(r0(v),.8); } else rank=sphereRank(Lv); }   /* figure: a little more room for the light layers, its many small plates read darker than one big sphere */
   /* colourshift: a second set of bands with the flip colour, blended in towards the outline */
   const cols2=cols.some(c=>c.sh)?cols.map(c=>c.sh||c):null;
   /* pass 2: colour */
@@ -2156,7 +2256,7 @@ function drawSphere(o={}){
     if(!n) continue; const o=(y*W+x)*4; d[o]=r/n;d[o+1]=g/n;d[o+2]=b/n;d[o+3]=255*n/ci;}
   ctx.putImageData(img,0,0);
 }
-const SHAPE_NAMES={sphere:"Sphere",cylinder:"Cylinder",cone:"Cone",roundcube:"Block",cloth:"Cloth"};
+const SHAPE_NAMES={sphere:"Sphere",cylinder:"Cylinder",cone:"Cone",roundcube:"Block",cloth:"Cloth",figure:"Figure"};
 function setShape(k){ shape=k;
   document.querySelectorAll(".shapes .btn").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.shape===k)));
   $("#shape-name").textContent=SHAPE_NAMES[k]; cv.classList.toggle("flat",k!=="sphere");
