@@ -1,8 +1,7 @@
 name: Release
 
 # On every push to main: if the version in build.py has no GitHub release yet,
-# build the tool, run the tests, build the Windows installer on a Windows runner
-# and publish the release (tag, layer-mixer.html, layer-mixer-setup.exe,
+# build the tool, run the tests and publish the release (tag, layer-mixer.html,
 # change log entry). Pushes without a new version are skipped.
 on:
   push:
@@ -17,7 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
-      app: ${{ steps.version.outputs.app }}
       new: ${{ steps.version.outputs.new }}
     steps:
       - uses: actions/checkout@v7
@@ -29,7 +27,6 @@ jobs:
         run: |
           version=$(python3 -c "import re;print(re.search(r'^VERSION = \"([^\"]+)\"', open('build.py').read(), re.M).group(1))")
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          echo "app=$version.0" >> "$GITHUB_OUTPUT"   # Windows wants three numbers: 0.45 -> 0.45.0
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "Release v$version already exists, nothing to do."
             echo "new=false" >> "$GITHUB_OUTPUT"
@@ -77,52 +74,8 @@ jobs:
             dist/layer-mixer.html
             release-notes.md
 
-  windows:
-    needs: version
-    if: needs.version.outputs.new == 'true'
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: desktop/src-tauri
-
-      - name: Build the page
-        run: |
-          python build.py
-          mkdir -p desktop/web
-          cp dist/layer-mixer.html desktop/web/index.html
-
-      - name: Build the installer
-        working-directory: desktop
-        env:
-          APP_VERSION: ${{ needs.version.outputs.app }}
-        run: |
-          npm ci
-          npx tauri build --config "{\"version\":\"$APP_VERSION\"}"
-          cp "src-tauri/target/release/bundle/nsis/Layer Mixer_${APP_VERSION}_x64-setup.exe" ../layer-mixer-setup.exe
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: windows
-          path: layer-mixer-setup.exe
-
   release:
-    needs: [version, html, windows]
+    needs: [version, html]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
@@ -136,6 +89,6 @@ jobs:
           TAG: ${{ needs.version.outputs.tag }}
         run: |
           ls -l out out/dist
-          gh release create "$TAG" out/dist/layer-mixer.html out/layer-mixer-setup.exe \
+          gh release create "$TAG" out/dist/layer-mixer.html \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Layer Mixer $TAG" --notes-file out/release-notes.md

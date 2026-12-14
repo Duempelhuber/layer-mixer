@@ -1,6 +1,13 @@
 Layer Mixer – Change Log
 ========================
 
+v1.0 (2026-12-14)
+-----------------
+Changed
+- Layer Mixer is complete. Wishes and problems are welcome as an issue
+  on GitHub
+- The Windows installer is gone; Layer Mixer is the HTML file again
+
 v0.47 (2026-12-01)
 ------------------
 Added
